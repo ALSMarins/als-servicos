@@ -124,7 +124,7 @@ function render(){
   var sc=[].map.call(document.querySelectorAll('.list'),function(e){return e.scrollTop}),m0=document.querySelector('main'),sx=m0?m0.scrollLeft:0;
   app.innerHTML='<header><div class="top"><div class="marca"><img src="'+LOGO+'" alt="ALS Marins"><small>Serviços aprovados</small></div><div class="kpis">'
    +kpi('em andamento',and)+kpi('atrasados',at,true)+kpi('aguardando faturar',af)+kpi('finalizadas no mês',fm)+'</div>'
-   +(eu.perfil==='gestao'?'<button class="btn pri" id="novo">+ Serviço aprovado</button>':'')+'</div>'
+   +(cfg.abrirOS||eu.perfil==='gestao'?'<button class="btn pri" id="novo">+ Abrir OS</button>':'')+'</div>'
    +'<div class="tools"><select id="resp" aria-label="Responsável">'+opts(pessoas(),ui.resp,'Todos os responsáveis')+'</select>'
    +'<button class="btn chipbtn" id="late" aria-pressed="'+ui.late+'">Só atrasados</button>'
    +'<button class="btn chipbtn" id="fat" aria-pressed="'+ui.fat+'">Mostrar finalizadas</button>'
@@ -185,12 +185,12 @@ var BLOCOS=[
  ['Faturamento','Faturamento',[['nf','Nota fiscal'],['fat_data','Data do faturamento','date']]],
  ['Geral','',[['obs','Observações','area']]]];
 function detalhe(o){
-  var novo=!o;o=o||{n:'',etapa:'Aprovado',resp:'Rodrigo',aprovacao:hoje(),valor:null,hist:[]};
+  var novo=!o;o=o||{n:'',etapa:'Aprovado',resp:eu.nome,aprovacao:hoje(),valor:null,hist:[]};
   var gestor=eu.perfil==='gestao',ver=eu.perfil==='leitura';
   var daEtapa=cfg.donos[o.etapa].indexOf(eu.nome)>=0,pode=gestor||(!ver&&!o.fat_data&&(!cfg.travar||daEtapa));
   function campo(c){
     var k=c[0],t=c[2],v=o[k]==null?'':o[k],lib=pode;
-    if(!gestor&&['cliente','descricao','valor','aprovacao','prazo'].indexOf(k)>=0)lib=false;
+    if(!gestor&&['cliente','descricao','valor','aprovacao','prazo'].indexOf(k)>=0&&!(cfg.abrirOS&&(novo||o.etapa==='Aprovado')))lib=false;
     if(!gestor&&(k==='nf'||k==='fat_data')&&cfg.donos['Faturamento'].indexOf(eu.nome)<0)lib=false;
     var a=' id="f-'+k+'" data-k="'+k+'"'+(lib?'':' disabled');
     if(k==='valor')v=v===''?'':String(v).replace('.',',');
@@ -199,7 +199,7 @@ function detalhe(o){
     return '<label'+(t==='area'||t==='full'?' class="full"':'')+'>'+c[1]+el+'</label>'}
   var blocos=BLOCOS.filter(function(b){return !novo||b[0]==='Abertura'||b[0]==='Andamento'||b[0]==='Geral'});
   var i=cfg.etapas.indexOf(o.etapa),prox=cfg.etapas[i+1];
-  var d=abrir('<form class="dlg"><h3>'+(novo?'Novo serviço aprovado':'Orçamento '+esc(o.n))+'</h3>'
+  var d=abrir('<form class="dlg"><h3>'+(novo?'Abrir OS':'Orçamento '+esc(o.n))+'</h3>'
    +(novo?'<label>Nº do orçamento<input id="f-n"></label>':'<div class="meta">'+esc(o.etapa)+(o.alt_por?' · Última alteração: '+esc(o.alt_por)+' em '+fmt(o.alt_em)+' '+esc(String(o.alt_em).slice(11)):'')+'</div>')
    +(!novo&&!pode?'<div class="banner">'+(ver?'Somente visualização.':o.fat_data?'OS finalizada. Só a gestão altera ou reabre.':'Esta etapa é de '+esc(cfg.donos[o.etapa].join(', '))+'. Você pode registrar uma anotação.')+'</div>':'')
    +blocos.map(function(b){return '<fieldset'+(!novo&&b[1]===o.etapa?' class="atual"':'')+'><legend>'+b[0]+(b[1]?' · '+cfg.donos[b[1]].join(', '):'')+'</legend>'+b[2].filter(function(c){return cfg.verValor||c[0]!=='valor'}).map(campo).join('')+'</fieldset>'}).join('')
